@@ -40,6 +40,7 @@ router.get("/", async (req, res) => {
                 ID_OPERADOR AS id_operador,
                 NOMBRE AS nombre_completo,
                 TELEFONO AS telefono,
+                CORREO AS correo,
                 LICENCIA AS numero_licencia,
                 VIGENCIA_LICENCIA AS vigencia_licencia,
                 ESTATUS_OPERADOR AS estado,
@@ -77,6 +78,7 @@ router.get("/:id", async (req, res) => {
                 ID_OPERADOR AS id_operador,
                 NOMBRE AS nombre_completo,
                 TELEFONO AS telefono,
+                CORREO AS correo,
                 LICENCIA AS numero_licencia,
                 VIGENCIA_LICENCIA AS vigencia_licencia,
                 ESTATUS_OPERADOR AS estado,
@@ -118,6 +120,7 @@ router.post("/", async (req, res) => {
     try {
         const nombre = limpiar(datos.nombre_completo);
         const telefono = limpiar(datos.telefono) || null;
+        const correo = limpiar(datos.correo || datos.email) || null;
         const licencia = limpiar(datos.numero_licencia);
         const vigencia = datos.vigencia_licencia || null;
         const nss = limpiar(datos.numero_seguro_social) || null;
@@ -125,19 +128,21 @@ router.post("/", async (req, res) => {
         const estado = datos.estado || "Activo";
 
         const [resultado] = await pool.execute(`
-            INSERT INTO operadores (
-                NOMBRE,
-                TELEFONO,
-                LICENCIA,
-                VIGENCIA_LICENCIA,
-                ESTATUS_OPERADOR,
-                NUMERO_SEGURO_SOCIAL,
-                \`N°_INE\`
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        `, [
+        INSERT INTO operadores (
+        NOMBRE,
+        TELEFONO,
+        CORREO,
+        LICENCIA,
+        VIGENCIA_LICENCIA,
+        ESTATUS_OPERADOR,
+        NUMERO_SEGURO_SOCIAL,
+        \`N°_INE\`
+      )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
             nombre,
             telefono,
+            correo,
             licencia,
             vigencia,
             estado,
@@ -196,9 +201,9 @@ router.put("/:id", async (req, res) => {
                 error: "Operador no encontrado."
             });
         }
-
         const nombre = limpiar(datos.nombre_completo);
         const telefono = limpiar(datos.telefono) || null;
+        const correo = limpiar(datos.correo || datos.email) || null;
         const licencia = limpiar(datos.numero_licencia);
         const vigencia = datos.vigencia_licencia || null;
         const nss = limpiar(datos.numero_seguro_social) || null;
@@ -206,20 +211,22 @@ router.put("/:id", async (req, res) => {
         const estado = datos.estado || "Activo";
 
         await pool.execute(`
-            UPDATE operadores
-            SET
-                NOMBRE = ?,
-                TELEFONO = ?,
-                LICENCIA = ?,
-                VIGENCIA_LICENCIA = ?,
-                ESTATUS_OPERADOR = ?,
-                NUMERO_SEGURO_SOCIAL = ?,
-                \`N°_INE\` = ?
-            WHERE ID_OPERADOR = ?
-              AND eliminado_en IS NULL
-        `, [
+    UPDATE operadores
+    SET
+        NOMBRE = ?,
+        TELEFONO = ?,
+        CORREO = ?,
+        LICENCIA = ?,
+        VIGENCIA_LICENCIA = ?,
+        ESTATUS_OPERADOR = ?,
+        NUMERO_SEGURO_SOCIAL = ?,
+        \`N°_INE\` = ?
+    WHERE ID_OPERADOR = ?
+      AND eliminado_en IS NULL
+`, [
             nombre,
             telefono,
+            correo,
             licencia,
             vigencia,
             estado,
