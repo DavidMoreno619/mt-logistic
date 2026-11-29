@@ -1,15 +1,11 @@
 <section class="trucks-page">
-
     <div class="page-header">
         <div>
             <h1>Camiones</h1>
             <p>Administración de las unidades de MT</p>
         </div>
 
-        <button
-            type="button"
-            class="primary-button"
-            id="newTruckButton">
+        <button type="button" class="primary-button" id="newTruckButton">
             + Agregar camión
         </button>
     </div>
@@ -18,14 +14,8 @@
         <input
             type="text"
             id="truckSearch"
-            placeholder="Buscar por número, placas o modelo...">
-
-        <select id="truckStatusFilter">
-            <option value="">Todos los estados</option>
-            <option value="Disponible">Disponible</option>
-            <option value="En ruta">En ruta</option>
-            <option value="Mantenimiento">Mantenimiento</option>
-        </select>
+            placeholder="Buscar por número, placas o modelo..."
+        >
     </div>
 
     <div class="table-panel">
@@ -35,16 +25,10 @@
                     <th>Unidad</th>
                     <th>Placas</th>
                     <th>Modelo</th>
-                    <th>Capacidad</th>
-                    <th>Operador</th>
-                    <th>Estado</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
-
-            <!-- JavaScript generará las filas -->
             <tbody id="trucksTableBody"></tbody>
         </table>
     </div>
-
 </section>

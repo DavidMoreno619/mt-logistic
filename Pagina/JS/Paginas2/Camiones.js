@@ -33,7 +33,8 @@ async function solicitarAPI(url, opciones = {}) {
 
     if (!respuesta.ok) {
         throw new Error(
-            datos.error || datos.mensaje || `Error del servidor: ${respuesta.status}`
+            datos.error || datos.mensaje ||
+            `Error del servidor: ${respuesta.status}`
         );
     }
 
@@ -56,31 +57,17 @@ function obtenerPlacas(camion) {
     return camion.placas ?? "";
 }
 
-function obtenerEstado(camion) {
-    return camion.estado ?? "Disponible";
-}
-
-function obtenerCapacidad(camion) {
-    const capacidad = camion.capacidad ?? "";
-    const unidad = camion.unidad_capacidad ?? camion.unidadCapacidad ?? "";
-    return `${capacidad} ${unidad}`.trim();
-}
-
-function obtenerOperador(camion) {
-    return camion.nombre_operador ?? camion.operador ?? "Sin asignar";
-}
-
+// PANTALLA PRINCIPAL
 export async function inicializarCamiones() {
     const tabla = document.getElementById("trucksTableBody");
     const busqueda = document.getElementById("truckSearch");
-    const filtro = document.getElementById("truckStatusFilter");
     const botonNuevo = document.getElementById("newTruckButton");
 
     if (!tabla) return;
 
     tabla.innerHTML = `
         <tr>
-            <td colspan="7">Cargando camiones...</td>
+            <td colspan="4">Cargando camiones...</td>
         </tr>
     `;
 
@@ -90,20 +77,18 @@ export async function inicializarCamiones() {
     } catch (error) {
         tabla.innerHTML = `
             <tr>
-                <td colspan="7">${esc(error.message)}</td>
+                <td colspan="4">${esc(error.message)}</td>
             </tr>
         `;
     }
 
     busqueda?.addEventListener("input", mostrarCamiones);
-    filtro?.addEventListener("change", mostrarCamiones);
 
     botonNuevo?.addEventListener("click", () => {
         sessionStorage.removeItem(CLAVE_EDICION);
         navegar("NuevoCamion");
     });
 
-    // Delegación de eventos para los botones de cada fila.
     tabla.addEventListener("click", async (evento) => {
         const boton = evento.target.closest("button[data-accion]");
         if (!boton) return;
@@ -111,51 +96,43 @@ export async function inicializarCamiones() {
         const id = boton.dataset.id;
         const accion = boton.dataset.accion;
 
-        if (accion === "ver") {
-            await verCamion(id);
-        } else if (accion === "editar") {
+        if (accion === "ver") await verCamion(id);
+
+        if (accion === "editar") {
             sessionStorage.setItem(CLAVE_EDICION, id);
             navegar("NuevoCamion");
-        } else if (accion === "archivar") {
-            await archivarCamion(id);
         }
+
+        if (accion === "archivar") await archivarCamion(id);
     });
 }
 
 async function cargarCamiones() {
     const datos = await solicitarAPI(API_BASE);
-    camiones = Array.isArray(datos) ? datos : datos.camiones ?? [];
+    camiones = Array.isArray(datos) ? datos : (datos.camiones ?? []);
 }
 
 function mostrarCamiones() {
     const tabla = document.getElementById("trucksTableBody");
     const busqueda = document.getElementById("truckSearch");
-    const filtro = document.getElementById("truckStatusFilter");
 
     if (!tabla) return;
 
     const texto = normalizarTexto(busqueda?.value);
-    const estado = filtro?.value ?? "";
 
     const resultados = camiones.filter((camion) => {
-        const coincideTexto = [
+        return [
             obtenerUnidad(camion),
             obtenerPlacas(camion),
             camion.marca,
-            camion.modelo,
-            obtenerOperador(camion)
-        ].some((valor) => normalizarTexto(valor).includes(texto));
-
-        const coincideEstado =
-            !estado || normalizarTexto(obtenerEstado(camion)) === normalizarTexto(estado);
-
-        return coincideTexto && coincideEstado;
+            camion.modelo
+        ].some(valor => normalizarTexto(valor).includes(texto));
     });
 
     if (resultados.length === 0) {
         tabla.innerHTML = `
             <tr>
-                <td colspan="7">No se encontraron camiones.</td>
+                <td colspan="4">No se encontraron camiones.</td>
             </tr>
         `;
         return;
@@ -169,19 +146,10 @@ function mostrarCamiones() {
                 <td>${esc(obtenerUnidad(camion))}</td>
                 <td>${esc(obtenerPlacas(camion))}</td>
                 <td>${esc(camion.marca)} ${esc(camion.modelo)}</td>
-                <td>${esc(obtenerCapacidad(camion))}</td>
-                <td>${esc(obtenerOperador(camion))}</td>
-                <td>${esc(obtenerEstado(camion))}</td>
                 <td>
-                    <button type="button" data-accion="ver" data-id="${esc(id)}">
-                        Ver
-                    </button>
-                    <button type="button" data-accion="editar" data-id="${esc(id)}">
-                        Editar
-                    </button>
-                    <button type="button" data-accion="archivar" data-id="${esc(id)}">
-                        Archivar
-                    </button>
+                    <button type="button" data-accion="ver" data-id="${esc(id)}">Ver</button>
+                    <button type="button" data-accion="editar" data-id="${esc(id)}">Editar</button>
+                    <button type="button" data-accion="archivar" data-id="${esc(id)}">Archivar</button>
                 </td>
             </tr>
         `;
@@ -190,7 +158,9 @@ function mostrarCamiones() {
 
 async function verCamion(id) {
     try {
-        const camion = await solicitarAPI(`${API_BASE}/${encodeURIComponent(id)}`);
+        const camion = await solicitarAPI(
+            `${API_BASE}/${encodeURIComponent(id)}`
+        );
 
         const contenido = [
             `Unidad: ${obtenerUnidad(camion)}`,
@@ -198,12 +168,10 @@ async function verCamion(id) {
             `Marca: ${camion.marca ?? ""}`,
             `Modelo: ${camion.modelo ?? ""}`,
             `Año: ${camion.anio_unidad ?? ""}`,
-            `Capacidad: ${obtenerCapacidad(camion)}`,
-            `Estado: ${obtenerEstado(camion)}`,
             `ID de Wialon: ${camion.wialon_id ?? "Sin configurar"}`
         ];
 
-        alert(contenido.join("\n"));
+        mostrarMensaje(contenido.join("\n"));
     } catch (error) {
         mostrarMensaje(error.message);
     }
@@ -211,7 +179,7 @@ async function verCamion(id) {
 
 async function archivarCamion(id) {
     const camion = camiones.find(
-        (elemento) => String(obtenerId(elemento)) === String(id)
+        elemento => String(obtenerId(elemento)) === String(id)
     );
 
     if (!camion) {
@@ -226,9 +194,10 @@ async function archivarCamion(id) {
     if (!confirmar) return;
 
     try {
-        await solicitarAPI(`${API_BASE}/${encodeURIComponent(id)}`, {
-            method: "DELETE"
-        });
+        await solicitarAPI(
+            `${API_BASE}/${encodeURIComponent(id)}`,
+            { method: "DELETE" }
+        );
 
         await cargarCamiones();
         mostrarCamiones();
@@ -238,13 +207,13 @@ async function archivarCamion(id) {
     }
 }
 
+// FORMULARIO: AGREGAR Y EDITAR
 export async function inicializarNuevoCamion() {
     const formulario = document.getElementById("newTruckForm");
     if (!formulario) return;
 
     const campo = (id) => document.getElementById(id);
     const idEdicion = sessionStorage.getItem(CLAVE_EDICION);
-
     const botonGuardar = campo("saveTruckButton");
     const botonCancelar = campo("cancelTruck");
 
@@ -263,9 +232,6 @@ export async function inicializarNuevoCamion() {
             campo("truckBrand").value = camion.marca ?? "";
             campo("truckModel").value = camion.modelo ?? "";
             campo("truckYear").value = camion.anio_unidad ?? "";
-            campo("truckCapacity").value = camion.capacidad ?? "";
-            campo("truckCapacityUnit").value = camion.unidad_capacidad ?? "toneladas";
-            campo("truckStatus").value = camion.estado ?? "Disponible";
             campo("truckWialonId").value = camion.wialon_id ?? "";
         } catch (error) {
             mostrarMensaje(error.message);
@@ -288,9 +254,6 @@ export async function inicializarNuevoCamion() {
             marca: campo("truckBrand").value.trim(),
             modelo: campo("truckModel").value.trim(),
             anio_unidad: campo("truckYear").value || null,
-            capacidad: campo("truckCapacity").value,
-            unidad_capacidad: campo("truckCapacityUnit").value,
-            estado: campo("truckStatus").value,
             wialon_id: campo("truckWialonId").value.trim() || null
         };
 
@@ -311,7 +274,6 @@ export async function inicializarNuevoCamion() {
                     ? "Camión actualizado correctamente."
                     : "Camión registrado correctamente."
             );
-
             navegar("Camiones");
         } catch (error) {
             mostrarMensaje(error.message);
