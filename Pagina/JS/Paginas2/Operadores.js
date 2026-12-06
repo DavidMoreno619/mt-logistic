@@ -1,9 +1,14 @@
+
 import { navegar } from "../Core/Router.js";
 
 const API = "http://localhost:3000/api/operadores";
 const CLAVE_EDICION = "mtOperadorEditarId";
 
 let operadores = [];
+
+// ===================================
+// FUNCIONES GENERALES
+// ===================================
 
 function escapar(valor) {
     return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
@@ -53,19 +58,11 @@ function estadoOperador(operador) {
     return operador.estado || "Activo";
 }
 
-
-// ===================================
-// CARGAR DATOS DESDE EL BACKEND
-// ===================================
-
 async function cargarDatos() {
     const respuesta = await peticion(API);
 
-    operadores = Array.isArray(respuesta)
-        ? respuesta
-        : [];
+    operadores = Array.isArray(respuesta) ? respuesta : [];
 }
-
 
 function mostrarEstado(estado) {
     const clase = estado === "Activo"
@@ -87,11 +84,12 @@ export async function inicializarOperadores() {
     const filtro = document.getElementById("operatorStatusFilter");
     const botonNuevo = document.getElementById("newOperatorButton");
 
-
     if (!tabla) return;
 
     tabla.innerHTML = `
-        <tr><td colspan="5">Cargando operadores...</td></tr>
+        <tr>
+            <td colspan="5">Cargando operadores...</td>
+        </tr>
     `;
 
     try {
@@ -99,7 +97,9 @@ export async function inicializarOperadores() {
         mostrarOperadores();
     } catch (error) {
         tabla.innerHTML = `
-            <tr><td colspan="5">${escapar(error.message)}</td></tr>
+            <tr>
+                <td colspan="5">${escapar(error.message)}</td>
+            </tr>
         `;
     }
 
@@ -130,15 +130,12 @@ export async function inicializarOperadores() {
         if (boton.dataset.accion === "eliminar") {
             await eliminarOperador(id);
         }
-
-
     });
 }
 
-
-
-
-
+// ===================================
+// MOSTRAR OPERADORES EN TABLA
+// ===================================
 
 function mostrarOperadores() {
     const tabla = document.getElementById("operatorsTableBody");
@@ -163,7 +160,9 @@ function mostrarOperadores() {
 
     if (!resultados.length) {
         tabla.innerHTML = `
-            <tr><td colspan="5">No se encontraron operadores.</td></tr>
+            <tr>
+                <td colspan="5">No se encontraron operadores.</td>
+            </tr>
         `;
         return;
     }
@@ -177,28 +176,37 @@ function mostrarOperadores() {
                     <strong>${escapar(nombreOperador(operador))}</strong>
                 </td>
 
-                <td>${escapar(operador.telefono || "No registrado")}</td>
-
-                <td>${escapar(operador.numero_licencia)}</td>
-
-                <td>${mostrarEstado(estadoOperador(operador))}</td>
+                <td>
+                    ${escapar(operador.telefono || "No registrado")}
+                </td>
 
                 <td>
-                    <button type="button"
+                    ${escapar(operador.numero_licencia || "No registrada")}
+                </td>
+
+                <td>
+                    ${mostrarEstado(estadoOperador(operador))}
+                </td>
+
+                <td>
+                    <button
+                        type="button"
                         class="table-action"
                         data-accion="ver"
                         data-id="${escapar(id)}">
                         Ver
                     </button>
 
-                    <button type="button"
+                    <button
+                        type="button"
                         class="table-action"
                         data-accion="editar"
                         data-id="${escapar(id)}">
                         Editar
                     </button>
 
-                    <button type="button"
+                    <button
+                        type="button"
                         class="table-action"
                         data-accion="eliminar"
                         data-id="${escapar(id)}">
@@ -211,83 +219,7 @@ function mostrarOperadores() {
 }
 
 // ===================================
-// MODAL DE DETALLES DEL OPERADOR
-// Utiliza las mismas clases visuales del modal de Órdenes.
-// ===================================
-
-function crearModalOperador() {
-    let modal = document.getElementById("operatorDetailsModal");
-    if (modal) return modal;
-
-    modal = document.createElement("div");
-    modal.id = "operatorDetailsModal";
-    modal.className = "order-modal";
-    modal.innerHTML = `
-        <div class="order-modal-content">
-            <div class="order-modal-header">
-                <h2 id="operatorModalTitle">Detalles del operador</h2>
-                <button type="button" class="modal-close" id="operatorModalClose">×</button>
-            </div>
-            <div class="order-modal-body" id="operatorModalBody"></div>
-            <div class="order-modal-footer" id="operatorModalFooter"></div>
-        </div>
-    `;
-
-    document.body.appendChild(modal);
-    modal.querySelector("#operatorModalClose").addEventListener("click", cerrarModalOperador);
-    modal.addEventListener("click", evento => {
-        if (evento.target === modal) cerrarModalOperador();
-    });
-    return modal;
-}
-
-function cerrarModalOperador() {
-    const modal = document.getElementById("operatorDetailsModal");
-    if (modal) modal.classList.remove("active");
-}
-
-function abrirModalOperador(operador) {
-    const modal = crearModalOperador();
-    const fecha = operador.vigencia_licencia
-        ? String(operador.vigencia_licencia).substring(0, 10)
-        : "No registrada";
-
-    const detalles = [
-        ["Nombre completo", operador.nombre_completo],
-        ["Teléfono", operador.telefono],
-        ["Correo electrónico", operador.correo],
-        ["Número de licencia", operador.numero_licencia],
-        ["Vigencia de licencia", fecha],
-        ["Número de seguro social (NSS)", operador.numero_seguro_social],
-        ["Número de INE", operador.numero_ine],
-        ["Estado", operador.estado || "Activo"]
-    ];
-
-    modal.querySelector("#operatorModalTitle").textContent = "Detalles del operador";
-    modal.querySelector("#operatorModalBody").innerHTML = `
-        <div class="order-details">
-            ${detalles.map(([etiqueta, valor]) => `
-                <div class="detail-item">
-                    <span>${escapar(etiqueta)}</span>
-                    <strong>${escapar(valor || "No registrado")}</strong>
-                </div>
-            `).join("")}
-        </div>
-    `;
-
-    const footer = modal.querySelector("#operatorModalFooter");
-    footer.innerHTML = "";
-    const botonCerrar = document.createElement("button");
-    botonCerrar.type = "button";
-    botonCerrar.className = "modal-btn-secondary";
-    botonCerrar.textContent = "Cerrar";
-    botonCerrar.addEventListener("click", cerrarModalOperador);
-    footer.appendChild(botonCerrar);
-
-    modal.classList.add("active");
-}
-// ===================================
-// VER OPERADOR - VENTANA EMERGENTE
+// VER DETALLES DEL OPERADOR
 // ===================================
 
 async function verOperador(id) {
@@ -297,18 +229,23 @@ async function verOperador(id) {
         );
 
         const modalExistente = document.getElementById("operatorModal");
-        if (modalExistente) modalExistente.remove();
+
+        if (modalExistente) {
+            modalExistente.remove();
+        }
+
+        const fecha = operador.vigencia_licencia
+            ? String(operador.vigencia_licencia).substring(0, 10)
+            : "No registrada";
 
         const datos = [
-            ["Nombre completo", nombreOperador(operador)],
-            ["Teléfono", operador.telefono || "No registrado"],
-            ["Correo electrónico", operador.correo || "No registrado"],
-            ["Número de licencia", operador.numero_licencia || "No registrada"],
-            ["Vigencia de licencia", operador.vigencia_licencia
-                ? String(operador.vigencia_licencia).substring(0, 10)
-                : "No registrada"],
-            ["Número de seguro social (NSS)", operador.numero_seguro_social || "No registrado"],
-            ["Número de INE", operador.numero_ine || "No registrado"],
+            ["Nombre completo", operador.nombre_completo],
+            ["Teléfono", operador.telefono],
+            ["Correo electrónico", operador.correo],
+            ["Número de licencia", operador.numero_licencia],
+            ["Vigencia de licencia", fecha],
+            ["Número de seguro social (NSS)", operador.numero_seguro_social],
+            ["Número de INE", operador.numero_ine],
             ["Estado", estadoOperador(operador)]
         ];
 
@@ -322,7 +259,8 @@ async function verOperador(id) {
                 <div class="order-modal-header">
                     <h2>Detalles del operador</h2>
 
-                    <button type="button"
+                    <button
+                        type="button"
                         class="modal-close"
                         id="closeOperatorModal">
                         ×
@@ -334,14 +272,15 @@ async function verOperador(id) {
                         ${datos.map(([titulo, valor]) => `
                             <div class="detail-item">
                                 <span>${escapar(titulo)}</span>
-                                <strong>${escapar(valor)}</strong>
+                                <strong>${escapar(valor || "No registrado")}</strong>
                             </div>
                         `).join("")}
                     </div>
                 </div>
 
                 <div class="order-modal-footer">
-                    <button type="button"
+                    <button
+                        type="button"
                         class="modal-btn-secondary"
                         id="closeOperatorButton">
                         Cerrar
@@ -353,29 +292,27 @@ async function verOperador(id) {
 
         document.body.appendChild(modal);
 
-        // Abrir ventana
         requestAnimationFrame(() => {
             modal.classList.add("active");
         });
 
-        // Cerrar con botones
+        const cerrar = () => modal.remove();
+
         modal.querySelector("#closeOperatorModal")
-            .addEventListener("click", () => modal.remove());
+            .addEventListener("click", cerrar);
 
         modal.querySelector("#closeOperatorButton")
-            .addEventListener("click", () => modal.remove());
+            .addEventListener("click", cerrar);
 
-        // Cerrar al pulsar fuera de la ventana
         modal.addEventListener("click", evento => {
             if (evento.target === modal) {
-                modal.remove();
+                cerrar();
             }
         });
 
-        // Cerrar con Escape
         const cerrarConEscape = evento => {
             if (evento.key === "Escape") {
-                modal.remove();
+                cerrar();
                 document.removeEventListener("keydown", cerrarConEscape);
             }
         };
@@ -386,7 +323,6 @@ async function verOperador(id) {
         alert(error.message);
     }
 }
-
 
 // ===================================
 // ELIMINAR OPERADOR (BAJA LÓGICA)
@@ -404,7 +340,9 @@ async function eliminarOperador(id) {
 
     if (!confirm(
         `¿Deseas dar de baja a ${nombreOperador(operador)}?`
-    )) return;
+    )) {
+        return;
+    }
 
     try {
         await peticion(`${API}/${encodeURIComponent(id)}`, {
@@ -422,7 +360,7 @@ async function eliminarOperador(id) {
 }
 
 // ===================================
-// REGISTRO Y EDICIÓN
+// REGISTRO Y EDICIÓN DE OPERADORES
 // ===================================
 
 export async function inicializarNuevoOperador() {
@@ -432,7 +370,18 @@ export async function inicializarNuevoOperador() {
 
     const campo = id => document.getElementById(id);
 
+    const obtenerValor = id => campo(id)?.value?.trim() || "";
+
+    const asignarValor = (id, valor) => {
+        const elemento = campo(id);
+
+        if (elemento) {
+            elemento.value = valor ?? "";
+        }
+    };
+
     const idEdicion = sessionStorage.getItem(CLAVE_EDICION);
+
     const botonGuardar = formulario.querySelector(
         'button[type="submit"]'
     );
@@ -445,41 +394,35 @@ export async function inicializarNuevoOperador() {
         ".operator-form-page .page-header p"
     );
 
+    // ===================================
+    // CARGAR DATOS PARA EDICIÓN
+    // ===================================
+
     try {
         if (idEdicion) {
             const operador = await peticion(
                 `${API}/${encodeURIComponent(idEdicion)}`
             );
 
-            campo("operatorName").value =
-                operador.nombre_completo || "";
+            asignarValor("operatorName", operador.nombre_completo);
+            asignarValor("operatorPhone", operador.telefono);
+            asignarValor("operatorEmail", operador.correo);
+            asignarValor("operatorNSS", operador.numero_seguro_social);
+            asignarValor("operatorINE", operador.numero_ine);
+            asignarValor("operatorLicense", operador.numero_licencia);
 
-            campo("operatorPhone").value =
-                operador.telefono || "";
-
-
-            campo("operatorEmail").value =
-                operador.correo || "";
-
-            campo("operatorNSS").value =
-                operador.numero_seguro_social || "";
-
-            campo("operatorINE").value =
-                operador.numero_ine || "";
-
-            campo("operatorLicense").value =
-                operador.numero_licencia || "";
-
-
-            campo("operatorLicenseValidity").value =
+            asignarValor(
+                "operatorLicenseValidity",
                 operador.vigencia_licencia
                     ? String(operador.vigencia_licencia).substring(0, 10)
-                    : "";
+                    : ""
+            );
 
-            campo("operatorStatus").value =
-                operador.estado || "Activo";
+            asignarValor("operatorStatus", operador.estado || "Activo");
 
-            if (titulo) titulo.textContent = "Editar operador";
+            if (titulo) {
+                titulo.textContent = "Editar operador";
+            }
 
             if (descripcion) {
                 descripcion.textContent =
@@ -491,16 +434,15 @@ export async function inicializarNuevoOperador() {
             }
 
         } else {
-            if (titulo) titulo.textContent = "Agregar operador";
+            if (titulo) {
+                titulo.textContent = "Agregar operador";
+            }
 
             if (descripcion) {
-                descripcion.textContent =
-                    "Registra un nuevo operador";
+                descripcion.textContent = "Registra un nuevo operador";
             }
 
-            if (campo("operatorStatus")) {
-                campo("operatorStatus").value = "Activo";
-            }
+            asignarValor("operatorStatus", "Activo");
         }
 
     } catch (error) {
@@ -508,30 +450,32 @@ export async function inicializarNuevoOperador() {
         return;
     }
 
+    // ===================================
+    // GUARDAR REGISTRO O CAMBIOS
+    // ===================================
+
     formulario.addEventListener("submit", async evento => {
         evento.preventDefault();
 
         const datos = {
-            nombre_completo: campo("operatorName").value.trim(),
-            telefono: campo("operatorPhone").value.trim(),
-
-            // Correo electrónico
-            correo: campo("operatorEmail").value.trim(),
-
-            numero_seguro_social: campo("operatorNSS").value.trim(),
-            numero_ine: campo("operatorINE").value.trim(),
-            numero_licencia: campo("operatorLicense").value.trim(),
-            estado: campo("operatorStatus").value,
-            vigencia_licencia: campo("operatorLicenseValidity").value || null,
-
+            nombre_completo: obtenerValor("operatorName"),
+            telefono: obtenerValor("operatorPhone"),
+            correo: obtenerValor("operatorEmail"),
+            numero_seguro_social: obtenerValor("operatorNSS"),
+            numero_ine: obtenerValor("operatorINE"),
+            numero_licencia: obtenerValor("operatorLicense"),
+            vigencia_licencia: obtenerValor("operatorLicenseValidity") || null,
+            estado: obtenerValor("operatorStatus") || "Activo"
         };
 
         if (!datos.nombre_completo || !datos.numero_licencia) {
-            alert("El nombre y la licencia son obligatorios.");
+            alert("El nombre y el número de licencia son obligatorios.");
             return;
         }
 
-        if (botonGuardar) botonGuardar.disabled = true;
+        if (botonGuardar) {
+            botonGuardar.disabled = true;
+        }
 
         try {
             await peticion(
@@ -546,9 +490,10 @@ export async function inicializarNuevoOperador() {
 
             sessionStorage.removeItem(CLAVE_EDICION);
 
-            alert(idEdicion
-                ? "Operador actualizado correctamente."
-                : "Operador registrado correctamente."
+            alert(
+                idEdicion
+                    ? "Operador actualizado correctamente."
+                    : "Operador registrado correctamente."
             );
 
             navegar("Operadores");
@@ -557,9 +502,15 @@ export async function inicializarNuevoOperador() {
             alert(error.message);
 
         } finally {
-            if (botonGuardar) botonGuardar.disabled = false;
+            if (botonGuardar) {
+                botonGuardar.disabled = false;
+            }
         }
     });
+
+    // ===================================
+    // CANCELAR
+    // ===================================
 
     campo("cancelOperator")?.addEventListener("click", () => {
         sessionStorage.removeItem(CLAVE_EDICION);

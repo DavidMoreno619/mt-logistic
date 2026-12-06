@@ -32,21 +32,25 @@ function validarDatos(datos) {
     return null;
 }
 
-// GET: listar operadores
+const SELECT_OPERADORES = `
+    SELECT
+        ID_OPERADOR AS id_operador,
+        NOMBRE AS nombre_completo,
+        TELEFONO AS telefono,
+        CORREO AS correo,
+        LICENCIA AS numero_licencia,
+        VIGENCIA_LICENCIA AS vigencia_licencia,
+        ESTATUS_OPERADOR AS estado,
+        NUMERO_SEGURO_SOCIAL AS numero_seguro_social,
+        \`N°_INE\` AS numero_ine
+    FROM operadores
+`;
+
+// CONSULTAR TODOS LOS OPERADORES
 router.get("/", async (req, res) => {
     try {
         const [filas] = await pool.execute(`
-            SELECT
-                ID_OPERADOR AS id_operador,
-                NOMBRE AS nombre_completo,
-                TELEFONO AS telefono,
-                CORREO AS correo,
-                LICENCIA AS numero_licencia,
-                VIGENCIA_LICENCIA AS vigencia_licencia,
-                ESTATUS_OPERADOR AS estado,
-                NUMERO_SEGURO_SOCIAL AS numero_seguro_social,
-                \`N°_INE\` AS numero_ine
-            FROM operadores
+            ${SELECT_OPERADORES}
             WHERE eliminado_en IS NULL
             ORDER BY NOMBRE
         `);
@@ -55,14 +59,13 @@ router.get("/", async (req, res) => {
 
     } catch (error) {
         console.error("Error al consultar operadores:", error.message);
-
         res.status(500).json({
             error: "No fue posible consultar los operadores."
         });
     }
 });
 
-// GET: consultar operador por ID
+// CONSULTAR UN OPERADOR
 router.get("/:id", async (req, res) => {
     const id = validarId(req.params.id);
 
@@ -74,17 +77,7 @@ router.get("/:id", async (req, res) => {
 
     try {
         const [filas] = await pool.execute(`
-            SELECT
-                ID_OPERADOR AS id_operador,
-                NOMBRE AS nombre_completo,
-                TELEFONO AS telefono,
-                CORREO AS correo,
-                LICENCIA AS numero_licencia,
-                VIGENCIA_LICENCIA AS vigencia_licencia,
-                ESTATUS_OPERADOR AS estado,
-                NUMERO_SEGURO_SOCIAL AS numero_seguro_social,
-                \`N°_INE\` AS numero_ine
-            FROM operadores
+            ${SELECT_OPERADORES}
             WHERE ID_OPERADOR = ?
               AND eliminado_en IS NULL
         `, [id]);
@@ -99,14 +92,13 @@ router.get("/:id", async (req, res) => {
 
     } catch (error) {
         console.error("Error al consultar operador:", error.message);
-
         res.status(500).json({
             error: "No fue posible consultar el operador."
         });
     }
 });
 
-// POST: registrar operador
+// REGISTRAR OPERADOR
 router.post("/", async (req, res) => {
     const datos = req.body || {};
     const errorValidacion = validarDatos(datos);
@@ -118,36 +110,27 @@ router.post("/", async (req, res) => {
     }
 
     try {
-        const nombre = limpiar(datos.nombre_completo);
-        const telefono = limpiar(datos.telefono) || null;
-        const correo = limpiar(datos.correo || datos.email) || null;
-        const licencia = limpiar(datos.numero_licencia);
-        const vigencia = datos.vigencia_licencia || null;
-        const nss = limpiar(datos.numero_seguro_social) || null;
-        const ine = limpiar(datos.numero_ine || datos.n_ine) || null;
-        const estado = datos.estado || "Activo";
-
         const [resultado] = await pool.execute(`
-        INSERT INTO operadores (
-        NOMBRE,
-        TELEFONO,
-        CORREO,
-        LICENCIA,
-        VIGENCIA_LICENCIA,
-        ESTATUS_OPERADOR,
-        NUMERO_SEGURO_SOCIAL,
-        \`N°_INE\`
-      )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [
-            nombre,
-            telefono,
-            correo,
-            licencia,
-            vigencia,
-            estado,
-            nss,
-            ine
+            INSERT INTO operadores (
+                NOMBRE,
+                TELEFONO,
+                CORREO,
+                LICENCIA,
+                VIGENCIA_LICENCIA,
+                ESTATUS_OPERADOR,
+                NUMERO_SEGURO_SOCIAL,
+                \`N°_INE\`
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+            limpiar(datos.nombre_completo),
+            limpiar(datos.telefono) || null,
+            limpiar(datos.correo || datos.email) || null,
+            limpiar(datos.numero_licencia),
+            datos.vigencia_licencia || null,
+            datos.estado || "Activo",
+            limpiar(datos.numero_seguro_social) || null,
+            limpiar(datos.numero_ine || datos.n_ine) || null
         ]);
 
         res.status(201).json({
@@ -160,7 +143,7 @@ router.post("/", async (req, res) => {
 
         if (error.code === "ER_DUP_ENTRY") {
             return res.status(409).json({
-                error: "La licencia o el NSS ya están registrados."
+                error: "La licencia, el NSS o el INE ya están registrados."
             });
         }
 
@@ -170,7 +153,7 @@ router.post("/", async (req, res) => {
     }
 });
 
-// PUT: actualizar operador
+// EDITAR OPERADOR
 router.put("/:id", async (req, res) => {
     const id = validarId(req.params.id);
     const datos = req.body || {};
@@ -201,37 +184,29 @@ router.put("/:id", async (req, res) => {
                 error: "Operador no encontrado."
             });
         }
-        const nombre = limpiar(datos.nombre_completo);
-        const telefono = limpiar(datos.telefono) || null;
-        const correo = limpiar(datos.correo || datos.email) || null;
-        const licencia = limpiar(datos.numero_licencia);
-        const vigencia = datos.vigencia_licencia || null;
-        const nss = limpiar(datos.numero_seguro_social) || null;
-        const ine = limpiar(datos.numero_ine || datos.n_ine) || null;
-        const estado = datos.estado || "Activo";
 
         await pool.execute(`
-    UPDATE operadores
-    SET
-        NOMBRE = ?,
-        TELEFONO = ?,
-        CORREO = ?,
-        LICENCIA = ?,
-        VIGENCIA_LICENCIA = ?,
-        ESTATUS_OPERADOR = ?,
-        NUMERO_SEGURO_SOCIAL = ?,
-        \`N°_INE\` = ?
-    WHERE ID_OPERADOR = ?
-      AND eliminado_en IS NULL
-`, [
-            nombre,
-            telefono,
-            correo,
-            licencia,
-            vigencia,
-            estado,
-            nss,
-            ine,
+            UPDATE operadores
+            SET
+                NOMBRE = ?,
+                TELEFONO = ?,
+                CORREO = ?,
+                LICENCIA = ?,
+                VIGENCIA_LICENCIA = ?,
+                ESTATUS_OPERADOR = ?,
+                NUMERO_SEGURO_SOCIAL = ?,
+                \`N°_INE\` = ?
+            WHERE ID_OPERADOR = ?
+              AND eliminado_en IS NULL
+        `, [
+            limpiar(datos.nombre_completo),
+            limpiar(datos.telefono) || null,
+            limpiar(datos.correo || datos.email) || null,
+            limpiar(datos.numero_licencia),
+            datos.vigencia_licencia || null,
+            datos.estado || "Activo",
+            limpiar(datos.numero_seguro_social) || null,
+            limpiar(datos.numero_ine || datos.n_ine) || null,
             id
         ]);
 
@@ -244,7 +219,7 @@ router.put("/:id", async (req, res) => {
 
         if (error.code === "ER_DUP_ENTRY") {
             return res.status(409).json({
-                error: "La licencia o el NSS ya están registrados."
+                error: "La licencia, el NSS o el INE ya están registrados."
             });
         }
 
@@ -254,7 +229,7 @@ router.put("/:id", async (req, res) => {
     }
 });
 
-// DELETE: baja lógica del operador
+// ELIMINAR OPERADOR (BAJA LÓGICA)
 router.delete("/:id", async (req, res) => {
     const id = validarId(req.params.id);
 
